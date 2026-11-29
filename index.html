@@ -750,7 +750,7 @@ other: SQL · OpenGL · Matplotlib`
       {
         label: 'File', items: [
           { label: 'Download CV (PDF)', action: 'downloadCV' },
-          { label: 'Download EEG FM Attention as Features (Preprint)', action: 'downloadPreprint'}
+          { label: 'Download EEG FM Attention as Features (Preprint)', action: 'downloadPreprint' },
           { label: 'Download as HTML', action: 'downloadHtml' },
           { label: 'Print / Save as PDF', action: 'printPage' }
         ]
@@ -799,7 +799,7 @@ other: SQL · OpenGL · Matplotlib`
       // comments (line starting with # outside strings, best-effort)
       text = text.replace(/(^|\n)(\s*#.*)/g, (m, p1, p2) => `${p1}<span class="com">${p2}</span>`);
       // keywords
-      const kws = ['from', 'import', 'for', 'in', 'print', 'def', 'return', 'class', 'render', 'True', 'False', 'None'];
+      const kws = ['from', 'import', 'for', 'in', 'print', 'display', 'def', 'return', 'class', 'render', 'True', 'False', 'None'];
       const kwRe = new RegExp('\\b(' + kws.join('|') + ')\\b', 'g');
       text = text.replace(kwRe, '<span class="kw">$1</span>');
       // numbers
@@ -872,7 +872,9 @@ other: SQL · OpenGL · Matplotlib`
           body.className = 'cell-body code';
           const codeEl = document.createElement('div');
           codeEl.className = 'code-src';
-          codeEl.innerHTML = highlightCode(cell.code);
+          // trim() so a code string that starts/ends with a blank line
+          // (e.g. `\nfor ...\n   `) doesn't render stray empty lines
+          codeEl.innerHTML = highlightCode(cell.code.trim());
           body.appendChild(codeEl);
           if (cell.output) {
             const outEl = document.createElement('div');
@@ -926,16 +928,21 @@ other: SQL · OpenGL · Matplotlib`
     // e.g. 'https://<username>.github.io/<repo>/lite/lab/index.html'
     const JUPYTERLITE_URL = 'coming-soon.html';//'https://leandros.github.io/personal-website/lite/lab/index.html';
 
+    // NOTE: no 'noopener' here on purpose — the opened page (coming-soon.html)
+    // needs window.opener to be able to close itself with window.close().
     function runProjects() {
-      window.open(JUPYTERLITE_URL, '_blank', 'noopener');
+      window.open(JUPYTERLITE_URL, '_blank');
     }
 
-    // Apply saved theme (or system preference) before first paint.
     // Default to dark mode. Only switch to light if the visitor
     // previously chose it themselves (saved in localStorage) —
-    // system color-scheme preference is no longer used as a default.
+    // system color-scheme preference is not used as a default.
+    // (localStorage is wrapped in try/catch: it can throw in private
+    // browsing / locked-down browsers, which would otherwise kill the
+    // whole script.)
     (function initTheme() {
-      const saved = localStorage.getItem('theme');
+      let saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) { /* ignore */ }
       state.lightMode = saved === 'light';
       document.documentElement.setAttribute('data-theme', state.lightMode ? 'light' : 'dark');
     })();
@@ -943,7 +950,7 @@ other: SQL · OpenGL · Matplotlib`
     function toggleTheme() {
       state.lightMode = !state.lightMode;
       document.documentElement.setAttribute('data-theme', state.lightMode ? 'light' : 'dark');
-      localStorage.setItem('theme', state.lightMode ? 'light' : 'dark');
+      try { localStorage.setItem('theme', state.lightMode ? 'light' : 'dark'); } catch (e) { /* ignore */ }
       window.__networkColorRGB = getComputedStyle(document.documentElement).getPropertyValue('--signal-rgb').trim();
       showToast('Switched to ' + (state.lightMode ? 'light' : 'dark') + ' mode');
       renderMenus();
@@ -958,6 +965,7 @@ other: SQL · OpenGL · Matplotlib`
     }
 
     // Filename of the CV, expected to sit in the same folder as this HTML file.
+    // (GitHub Pages is case-sensitive: this must match the uploaded file exactly.)
     // const CV_FILE = 'Leandros_Arvanitopoulos_Curriculum_Vitae.pdf';
     const CV_FILE = 'Leandros N. Arvanitopoulos CV.pdf';
 
